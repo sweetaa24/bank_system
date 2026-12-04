@@ -14,6 +14,7 @@ public class BankSimulation {
     private static final int MAX_AMOUNT = 20_000;
     private static final double INITIAL_BALANCE = 100_000;
     private static final long MONITOR_INTERVAL_MILLIS = 5;
+    private static final long STATISTICS_INTERVAL_MILLIS = 10;
 
     public static void main(String[] args)
             throws InterruptedException {
@@ -39,6 +40,15 @@ public class BankSimulation {
         monitorThread.start();
 
         BankStatistics statistics = new BankStatistics();
+
+        StatisticsMonitor statisticsMonitor = new StatisticsMonitor(
+                statistics,
+                STATISTICS_INTERVAL_MILLIS
+        );
+
+        Thread statisticsThread =
+                new Thread(statisticsMonitor, "statistics");
+        statisticsThread.start();
 
         List<Thread> threads = new ArrayList<>();
 
@@ -68,6 +78,10 @@ public class BankSimulation {
         monitor.stop();
         monitorThread.interrupt();
         monitorThread.join();
+
+        statisticsMonitor.stop();
+        statisticsThread.interrupt();
+        statisticsThread.join();
 
         printReport(accounts, initialTotal, statistics);
     }
