@@ -83,7 +83,11 @@ public class BankSimulation {
         statisticsThread.interrupt();
         statisticsThread.join();
 
-        printReport(accounts, initialTotal, statistics);
+        List<Thread> workers = new ArrayList<>(threads);
+        workers.add(monitorThread);
+        workers.add(statisticsThread);
+
+        printReport(accounts, initialTotal, statistics, workers);
     }
 
     private static List<BankAccount> createAccounts() {
@@ -111,9 +115,33 @@ public class BankSimulation {
     private static void printReport(
             List<BankAccount> accounts,
             double initialTotal,
-            BankStatistics statistics) {
+            BankStatistics statistics,
+            List<Thread> workers) {
 
-        System.out.println("Итоговые балансы:");
+        double finalTotal = total(accounts);
+        int totalAttempts = CLIENTS * OPERATIONS_PER_CLIENT;
+
+        System.out.println();
+        System.out.println("=== FINAL REPORT ===");
+        System.out.println("Initial total: " + initialTotal);
+        System.out.println("Final total: " + finalTotal);
+        System.out.println("Successful transfers: "
+                + statistics.successfulTransfers());
+        System.out.println("Failed transfers: "
+                + statistics.failedTransfers());
+        System.out.println("Total attempts: " + totalAttempts);
+
+        System.out.println("Bank invariant: "
+                + (Double.compare(initialTotal, finalTotal) == 0
+                ? "OK"
+                : "BROKEN"));
+
+        System.out.println("Statistics invariant: "
+                + (statistics.recordedTotal() == totalAttempts
+                ? "OK"
+                : "BROKEN"));
+
+        System.out.println("Accounts:");
 
         for (BankAccount account : accounts) {
             System.out.println("  "
@@ -122,23 +150,18 @@ public class BankSimulation {
                     + account.getBalance());
         }
 
-        double finalTotal = total(accounts);
+        System.out.println(allStopped(workers)
+                ? "All workers stopped."
+                : "WARNING: some workers are still alive.");
+    }
 
-        System.out.println("INITIAL_TOTAL = " + initialTotal);
-        System.out.println("FINAL_TOTAL   = " + finalTotal);
-        System.out.println("Расхождение   = "
-                + (finalTotal - initialTotal));
-        System.out.println("INITIAL_TOTAL == FINAL_TOTAL: "
-                + (initialTotal == finalTotal));
-        int totalAttempts = CLIENTS * OPERATIONS_PER_CLIENT;
+    private static boolean allStopped(List<Thread> workers) {
+        for (Thread worker : workers) {
+            if (worker.isAlive()) {
+                return false;
+            }
+        }
 
-        System.out.println("successfulTransfers = "
-                + statistics.successfulTransfers());
-        System.out.println("failedTransfers     = "
-                + statistics.failedTransfers());
-        System.out.println("totalAttempts       = " + totalAttempts);
-        System.out.println(
-                "successfulTransfers + failedTransfers == totalAttempts: "
-                        + (statistics.recordedTotal() == totalAttempts));
+        return true;
     }
 }
