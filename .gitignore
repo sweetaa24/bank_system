@@ -38,3 +38,8 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### PostgreSQL / local database ###
+pgdata/
+.env
+*.local.properties
