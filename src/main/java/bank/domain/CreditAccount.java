@@ -8,6 +8,10 @@ public class CreditAccount extends BankAccount{
         this.creditLimit = creditLimit;
     }
 
+    public double getCreditLimit() {
+        return creditLimit;
+    }
+
     @Override
     public synchronized void withdraw(double amount) {
         if (amount <= 0) {

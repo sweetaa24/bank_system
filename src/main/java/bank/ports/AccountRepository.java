@@ -12,7 +12,7 @@ public interface AccountRepository {
 
     void save(BankAccount account);
 
-    boolean deleteById(AccountNumber number);
+    boolean close(AccountNumber number);
 
     List<BankAccount> findAll();
 }

@@ -8,6 +8,10 @@ public class SavingsAccount extends BankAccount{
         this.minimumBalance = minimumBalance;
     }
 
+    public double getMinimumBalance() {
+        return minimumBalance;
+    }
+
     @Override
     public synchronized void withdraw(double amount) {
         if (amount <= 0) {
