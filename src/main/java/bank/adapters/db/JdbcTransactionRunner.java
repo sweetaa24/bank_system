@@ -15,17 +15,24 @@ public class JdbcTransactionRunner implements TransactionRunner {
     }
 
     @Override
-    public void run(TransactionalWork work) {
+    public <T> T run(TransactionalWork<T> work) {
         try (Connection connection = provider.openConnection()) {
             connection.setAutoCommit(false);
 
+            CurrentTransaction.bind(connection);
+
             try {
-                work.execute(new JdbcAccountRepository(connection));
+                T result = work.execute(
+                        new JdbcAccountRepository(provider));
 
                 connection.commit();
+
+                return result;
             } catch (RuntimeException e) {
                 rollback(connection);
                 throw e;
+            } finally {
+                CurrentTransaction.unbind();
             }
         } catch (SQLException e) {
             throw new DatabaseException(

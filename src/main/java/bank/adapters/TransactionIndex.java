@@ -14,7 +14,14 @@ public class TransactionIndex {
             new HashMap<>();
 
     public void add(Transaction tx) {
-        AccountNumber number = tx.account();
+        index(tx.account(), tx);
+
+        if (tx.to() != null) {
+            index(tx.to(), tx);
+        }
+    }
+
+    private void index(AccountNumber number, Transaction tx) {
         List<Transaction> list = byAccount.get(number);
 
         if (list == null) {

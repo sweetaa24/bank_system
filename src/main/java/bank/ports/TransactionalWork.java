@@ -1,6 +1,6 @@
 package bank.ports;
 
-public interface TransactionalWork {
+public interface TransactionalWork<T> {
 
-    void execute(AccountRepository accounts);
+    T execute(AccountRepository accounts);
 }

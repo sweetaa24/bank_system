@@ -3,6 +3,7 @@ package bank.adapters.db;
 import bank.adapters.InMemoryAccountRepository;
 import bank.ports.AccountRepository;
 import bank.ports.TransactionRunner;
+import bank.ports.TransactionalWork;
 
 public final class AccountRepositoryFactory {
 
@@ -38,6 +39,11 @@ public final class AccountRepositoryFactory {
             return new JdbcTransactionRunner(jdbc.provider());
         }
 
-        return work -> work.execute(accounts);
+        return new TransactionRunner() {
+            @Override
+            public <T> T run(TransactionalWork<T> work) {
+                return work.execute(accounts);
+            }
+        };
     }
 }

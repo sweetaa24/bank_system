@@ -8,7 +8,6 @@ import bank.domain.SavingsAccount;
 import bank.ports.AccountRepository;
 
 import java.math.BigDecimal;
-import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -55,48 +54,22 @@ public class JdbcAccountRepository implements AccountRepository {
                     + " WHERE account_number = ? AND closed = FALSE";
 
     private final DataSourceProvider provider;
-    private final Connection bound;
 
     public JdbcAccountRepository(DataSourceProvider provider) {
         this.provider = provider;
-        this.bound = null;
-    }
-
-    JdbcAccountRepository(Connection bound) {
-        this.provider = null;
-        this.bound = bound;
     }
 
     DataSourceProvider provider() {
         return provider;
     }
 
-    private final class Session implements AutoCloseable {
-
-        private final boolean owned = bound == null;
-
-        private final Connection connection =
-                owned ? provider.openConnection() : bound;
-
-        private Connection connection() {
-            return connection;
-        }
-
-        @Override
-        public void close() throws SQLException {
-            if (owned) {
-                connection.close();
-            }
-        }
-    }
-
     @Override
     public Optional<BankAccount> findById(AccountNumber number) {
-        String sql = bound == null
-                ? FIND_BY_NUMBER
-                : FIND_BY_NUMBER_FOR_UPDATE;
+        String sql = CurrentTransaction.active()
+                ? FIND_BY_NUMBER_FOR_UPDATE
+                : FIND_BY_NUMBER;
 
-        try (Session session = new Session();
+        try (JdbcSession session = new JdbcSession(provider);
              PreparedStatement statement =
                      session.connection().prepareStatement(sql)) {
 
@@ -116,7 +89,7 @@ public class JdbcAccountRepository implements AccountRepository {
 
     @Override
     public List<BankAccount> findAll() {
-        try (Session session = new Session();
+        try (JdbcSession session = new JdbcSession(provider);
              PreparedStatement statement =
                      session.connection().prepareStatement(FIND_ALL);
              ResultSet rows = statement.executeQuery()) {
@@ -136,7 +109,7 @@ public class JdbcAccountRepository implements AccountRepository {
 
     @Override
     public void save(BankAccount account) {
-        try (Session session = new Session();
+        try (JdbcSession session = new JdbcSession(provider);
              PreparedStatement statement =
                      session.connection().prepareStatement(SAVE)) {
 
@@ -161,7 +134,7 @@ public class JdbcAccountRepository implements AccountRepository {
 
     @Override
     public boolean close(AccountNumber number) {
-        try (Session session = new Session();
+        try (JdbcSession session = new JdbcSession(provider);
              PreparedStatement statement =
                      session.connection().prepareStatement(CLOSE)) {
 

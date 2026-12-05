@@ -2,5 +2,5 @@ package bank.ports;
 
 public interface TransactionRunner {
 
-    void run(TransactionalWork work);
+    <T> T run(TransactionalWork<T> work);
 }

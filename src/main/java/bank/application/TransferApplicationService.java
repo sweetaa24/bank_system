@@ -14,7 +14,7 @@ public class TransferApplicationService {
             AccountRepository accounts,
             TransferService transferService) {
 
-        this(work -> work.execute(accounts), transferService);
+        this(new DirectTransactionRunner(accounts), transferService);
     }
 
     public TransferApplicationService(
@@ -46,6 +46,8 @@ public class TransferApplicationService {
 
             accounts.save(from);
             accounts.save(to);
+
+            return null;
         });
     }
 
