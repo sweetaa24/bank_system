@@ -2,6 +2,7 @@ package bank.adapters.db;
 
 import bank.adapters.InMemoryAccountRepository;
 import bank.ports.AccountRepository;
+import bank.ports.TransactionRunner;
 
 public final class AccountRepositoryFactory {
 
@@ -28,5 +29,15 @@ public final class AccountRepositoryFactory {
     public static AccountRepository jdbc() {
         return new JdbcAccountRepository(
                 new DataSourceProvider(DatabaseConfig.fromEnvironment()));
+    }
+
+    public static TransactionRunner transactionRunner(
+            AccountRepository accounts) {
+
+        if (accounts instanceof JdbcAccountRepository jdbc) {
+            return new JdbcTransactionRunner(jdbc.provider());
+        }
+
+        return work -> work.execute(accounts);
     }
 }

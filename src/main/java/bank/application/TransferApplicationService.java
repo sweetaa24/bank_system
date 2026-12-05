@@ -3,15 +3,25 @@ package bank.application;
 import bank.domain.AccountNumber;
 import bank.domain.BankAccount;
 import bank.ports.AccountRepository;
+import bank.ports.TransactionRunner;
 
 public class TransferApplicationService {
-    private final AccountRepository accounts;
+
     private final TransferService transferService;
+    private final TransactionRunner runner;
 
     public TransferApplicationService(
             AccountRepository accounts,
             TransferService transferService) {
-        this.accounts = accounts;
+
+        this(work -> work.execute(accounts), transferService);
+    }
+
+    public TransferApplicationService(
+            TransactionRunner runner,
+            TransferService transferService) {
+
+        this.runner = runner;
         this.transferService = transferService;
     }
 
@@ -20,14 +30,41 @@ public class TransferApplicationService {
             AccountNumber toNumber,
             double amount) {
 
-        BankAccount from = accounts.findById(fromNumber)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Sender account not found"));
+        runner.run(accounts -> {
+            boolean senderFirst = isFirstInLockOrder(fromNumber, toNumber);
 
-        BankAccount to = accounts.findById(toNumber)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Recipient account not found"));
+            AccountNumber firstNumber = senderFirst ? fromNumber : toNumber;
+            AccountNumber secondNumber = senderFirst ? toNumber : fromNumber;
 
-        transferService.transfer(from, to, amount);
+            BankAccount first = load(accounts, firstNumber, fromNumber);
+            BankAccount second = load(accounts, secondNumber, fromNumber);
+
+            BankAccount from = senderFirst ? first : second;
+            BankAccount to = senderFirst ? second : first;
+
+            transferService.transfer(from, to, amount);
+
+            accounts.save(from);
+            accounts.save(to);
+        });
+    }
+
+    private static boolean isFirstInLockOrder(
+            AccountNumber sender,
+            AccountNumber recipient) {
+
+        return sender.value().compareTo(recipient.value()) <= 0;
+    }
+
+    private static BankAccount load(
+            AccountRepository accounts,
+            AccountNumber number,
+            AccountNumber senderNumber) {
+
+        return accounts.findById(number).orElseThrow(
+                () -> new IllegalArgumentException(
+                        number.equals(senderNumber)
+                                ? "Sender account not found"
+                                : "Recipient account not found"));
     }
 }
