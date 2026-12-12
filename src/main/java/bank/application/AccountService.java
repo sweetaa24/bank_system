@@ -9,6 +9,7 @@ import bank.ports.AccountRepository;
 import bank.ports.TransactionRecorder;
 import bank.ports.TransactionRunner;
 
+import java.util.List;
 import java.util.Optional;
 
 public class AccountService {
@@ -58,6 +59,10 @@ public class AccountService {
 
             return account.getBalance();
         });
+    }
+
+    public List<BankAccount> findAll() {
+        return accounts.findAll();
     }
 
     public double withdraw(AccountNumber number, double amount) {
